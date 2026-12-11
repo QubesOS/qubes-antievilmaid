@@ -29,6 +29,7 @@ install() {
         date \
         file \
         /usr/share/misc/magic \
+        find \
         grep \
         head \
         install \

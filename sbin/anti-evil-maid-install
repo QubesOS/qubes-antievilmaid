@@ -179,7 +179,7 @@ fi
 
 # move secrets if label changed
 
-if [   -n "$OLD_LABEL" ] &&
+if validlabel "$OLD_LABEL" &&
    [   -e "$AEM_DIR/$OLD_LABEL" ] &&
    [ ! -e "$AEM_DIR/$LABEL" ]; then
     mv -v "$AEM_DIR/$OLD_LABEL" "$AEM_DIR/$LABEL"

@@ -55,7 +55,7 @@ if [ "$n" != 1 ]; then
 fi
 
 LABEL=$(lsblk -dnr -o LABEL "$DEV")
-if [[ "$LABEL" != "$LABEL_PREFIX"* ]]; then
+if ! validlabel "$LABEL"; then
     message "AEM boot device $DEV has wrong label: $LABEL"
     exit 1
 fi
@@ -65,7 +65,7 @@ fi
 
 log "Mounting $DEV (\"$LABEL\")..."
 mkdir -p "$MNT"
-mount -t ext4 -o ro "$DEV" "$MNT"
+mount -t ext4 -o ro,nosuid,nodev,noexec "$DEV" "$MNT"
 # this way an error prior to unmounting will keep the device usable after initrd
 trap 'umount "$MNT"' EXIT
 
@@ -78,6 +78,10 @@ validatetpm || exit 1
 ip link set dev lo up
 mkdir -p "${TPMS_DIR%/*}"
 log "Copying sealed AEM secrets..."
+if [ -n "$(find "$MNT/aem" -type l -print -quit)" ]; then
+    message "AEM boot device $DEV contains symlinks"
+    exit 1
+fi
 cp -Tr "$MNT/aem/${TPMS_DIR##*/}" "${TPMS_DIR}"
 tpmstartinitrdservices
 
