@@ -1,4 +1,9 @@
 LABEL_PREFIX=aem
+
+# the label comes from the (untrusted) AEM device and ends up in paths
+validlabel() {
+    [[ "$1" =~ ^${LABEL_PREFIX}[0-9a-zA-Z=.-]{0,13}$ ]]
+}
 SYSFS_TPM_DIR=/sys/class/tpm/tpm0
 AEM_DIR=/var/lib/anti-evil-maid
 TPM_DIR=/var/lib/tpm
@@ -101,11 +106,10 @@ assignslottosuffix() {
     _slotfile=$(suffixtoslotfile "$1")
     rm -f "$_slotfile"
 
-    _slotfilesglob=$(suffixtoslotfile '*')
     _lastslot=$((TPM_FRESHNESS_SLOTS - 1))
     _freeslot=$(
         {
-            cat "$_slotfilesglob" 2>/dev/null || true
+            cat "$AEM_DIR/$LABEL_PREFIX"*/tpm-freshness-slot 2>/dev/null || true
             seq 0 $_lastslot
         } | sort -n | uniq -u | head -n 1
     )
@@ -125,6 +129,10 @@ synctpms() {
 
     message "Syncing to $_mnt"
 
+    if [ -L "$_mnt/aem" ] || [ -L "$_mnt/aem/${TPMS_DIR##*/}" ]; then
+        message "Refusing to sync: symlink on AEM device"
+        return 1
+    fi
     _mnt_tpms_dir=$_mnt/aem/${TPMS_DIR##*/}
     rm -rf "$_mnt_tpms_dir"
 
