@@ -2,7 +2,6 @@
 set -euo pipefail
 shopt -s expand_aliases
 . anti-evil-maid-lib
-LABEL_SUFFIX_CHARS=0-9a-zA-Z=.-
 BOOT_DIR=/boot
 GRUB_DIR=$BOOT_DIR/grub2
 GRUB_CFG=$GRUB_DIR/grub.cfg
@@ -75,9 +74,8 @@ while getopts s:Fhm opt; do
     esac
 done
 
-# shellcheck disable=SC2102
-case "$LABEL_SUFFIX" in *[!$LABEL_SUFFIX_CHARS]*|??????????????*) usage; esac
 LABEL=$LABEL_PREFIX$LABEL_SUFFIX
+validlabel "$LABEL" || usage
 
 shift $((OPTIND - 1))
 case $# in

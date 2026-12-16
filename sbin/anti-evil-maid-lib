@@ -1,4 +1,5 @@
 LABEL_PREFIX=aem
+LABEL_SUFFIX_CHARS=0-9a-zA-Z=.-
 SYSFS_TPM_DIR=/sys/class/tpm/tpm0
 AEM_DIR=/var/lib/anti-evil-maid
 TPM_DIR=/var/lib/tpm
@@ -82,6 +83,15 @@ waitforenter() {
     else
         systemd-ask-password --timeout=0 --echo=no "$msg" >/dev/null
     fi
+}
+
+validlabel() {
+    # checks that $1 is a label anti-evil-maid-install can give to AEM media
+    case "$1" in "$LABEL_PREFIX"*) ;; *) return 1; esac
+
+    case "${1#"$LABEL_PREFIX"}" in
+        *[!$LABEL_SUFFIX_CHARS]*|??????????????*) return 1
+    esac
 }
 
 suffixtoslotfile() {
