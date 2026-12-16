@@ -41,6 +41,10 @@ tpmresetdalock || true
 Z=$(tpmzsrk)
 LABEL_SUFFIX=${1-$(cat "$SUFFIX_CACHE")}
 LABEL=$LABEL_PREFIX$LABEL_SUFFIX
+if ! validlabel "$LABEL"; then
+    message "Invalid AEM media label: $LABEL"
+    exit 1
+fi
 
 case $# in
     0) DEV=/dev/disk/by-uuid/$(getparams aem.uuid) ;;
