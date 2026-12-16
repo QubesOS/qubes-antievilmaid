@@ -215,11 +215,17 @@ echo "if [ -d /aem/ ]; then"
 # yet, so it's empty. In a submenu it will be equal to '\t' (one tab).
 submenu_indentation=""
 
+# Sort both lists newest first, as 20_linux_xen in GRUB does. While sorting,
+# each name gets a '.~2' marker, or '.~1' in place of '.old', so that a '.old'
+# file follows its counterpart. Unlike the ' 1' and ' 2' markers used there,
+# these keep sort -V ignoring the .gz and .config suffixes. Reverse with tac,
+# as version_sort ignores options in GRUB 2.06.
+reverse_sorted_xen_list=$(echo ${xen_list} | tr ' ' '\n' | sed -e 's/$/.~2/; s/\.old\.~2$/.~1/' | version_sort | tac | sed -e 's/\.~1$/.old/; s/\.~2$//')
+reverse_sorted_linux_list=$(echo ${linux_list} | tr ' ' '\n' | sed -e 's/$/.~2/; s/\.old\.~2$/.~1/' | version_sort | tac | sed -e 's/\.~1$/.old/; s/\.~2$//')
+
 is_first_entry=true
 
-while [ "x${xen_list}" != "x" ] ; do
-    list="${linux_list}"
-    current_xen=`version_find_latest $xen_list`
+for current_xen in ${reverse_sorted_xen_list}; do
     xen_basename=`basename ${current_xen}`
     xen_dirname=`dirname ${current_xen}`
     rel_xen_dirname=`make_system_path_relative_to_its_root $xen_dirname`
@@ -230,8 +236,7 @@ while [ "x${xen_list}" != "x" ] ; do
     if [ "x$is_first_entry" != xtrue ]; then
 	echo "	submenu '$(gettext_printf "Xen hypervisor, version %s with AEM boot" "${xen_version}" | grub_quote)' \$menuentry_id_option 'xen-hypervisor-$xen_version-$boot_device_id' {"
     fi
-    while [ "x$list" != "x" ] ; do
-	linux=`version_find_latest $list`
+    for linux in ${reverse_sorted_linux_list}; do
 	gettext_printf "Found linux image: %s\n" "$linux" >&2
 	basename=`basename $linux`
 	dirname=`dirname $linux`
@@ -282,13 +287,10 @@ while [ "x${xen_list}" != "x" ] ; do
 	    linux_entry "${OS}" "${version}" "${xen_version}" recovery \
 		"single ${GRUB_CMDLINE_LINUX}" "${GRUB_CMDLINE_XEN}"
 	fi
-
-	list=`echo $list | tr ' ' '\n' | grep -vx $linux | tr '\n' ' '`
     done
     if [ x"$is_first_entry" != xtrue ]; then
 	echo '	}'
     fi
-    xen_list=`echo $xen_list | tr ' ' '\n' | grep -vx $current_xen | tr '\n' ' '`
 done
 
 # If at least one kernel was found, then we need to
