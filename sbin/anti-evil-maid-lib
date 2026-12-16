@@ -1,4 +1,5 @@
 LABEL_PREFIX=aem
+LABEL_SUFFIX_CHARS=0-9a-zA-Z=.-
 SYSFS_TPM_DIR=/sys/class/tpm/tpm0
 AEM_DIR=/var/lib/anti-evil-maid
 TPM_DIR=/var/lib/tpm
@@ -84,6 +85,15 @@ waitforenter() {
     fi
 }
 
+validlabel() {
+    # checks that $1 is a label anti-evil-maid-install can give to AEM media
+    case "$1" in "$LABEL_PREFIX"*) ;; *) return 1; esac
+
+    case "${1#"$LABEL_PREFIX"}" in
+        *[!$LABEL_SUFFIX_CHARS]*|??????????????*) return 1
+    esac
+}
+
 suffixtoslotfile() {
     echo "$AEM_DIR/$LABEL_PREFIX$1/tpm-freshness-slot"
 }
@@ -124,6 +134,11 @@ synctpms() {
     _mnt=${2:?}
 
     message "Syncing to $_mnt"
+
+    if [ -L "$_mnt/aem" ]; then
+        message "Refusing to sync: $_mnt/aem is a symlink"
+        return 1
+    fi
 
     _mnt_tpms_dir=$_mnt/aem/${TPMS_DIR##*/}
     rm -rf "$_mnt_tpms_dir"
