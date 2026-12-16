@@ -135,6 +135,11 @@ synctpms() {
 
     message "Syncing to $_mnt"
 
+    if [ -L "$_mnt/aem" ]; then
+        message "Refusing to sync: $_mnt/aem is a symlink"
+        return 1
+    fi
+
     _mnt_tpms_dir=$_mnt/aem/${TPMS_DIR##*/}
     rm -rf "$_mnt_tpms_dir"
 
